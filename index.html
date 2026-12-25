@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0d12">
+<title>Kahani Chat</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#0d0d12;--panel:#17171f;--panel2:#20202b;--line:#2a2a38;--fg:#f2f2f6;--mute:#9a9aae;--acc:#ff2d55;--acc2:#ff7a45;--ai:#1c1c27;--me:#7a1230}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input,textarea,select{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.view{display:none;height:100%;flex-direction:column}
+.view.on{display:flex}
+header.top{display:flex;align-items:center;gap:10px;padding:max(12px,env(safe-area-inset-top)) 16px 10px}
+.logo{font-weight:800;font-size:24px;letter-spacing:-.5px;flex:1}
+.logo b{color:var(--acc)}
+.ib{width:40px;height:40px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-size:18px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 12px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:7px 14px;border-radius:99px;background:var(--panel);color:var(--mute);white-space:nowrap;font-size:14px}
+.tab.on{background:var(--fg);color:#111;font-weight:600}
+.grid{flex:1;overflow-y:auto;padding:4px 16px 90px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start}
+.card{border-radius:16px;overflow:hidden;background:var(--panel);text-align:left;display:flex;flex-direction:column;min-width:0}
+.cover{aspect-ratio:3/4;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+.cover::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 35%,rgba(0,0,0,.78))}
+.cover>*{position:relative;z-index:1}
+.cover .g{font-size:12px;opacity:.9;background:rgba(0,0,0,.35);padding:2px 8px;border-radius:99px;align-self:flex-start;margin-bottom:6px}
+.cover .t{font-weight:800;font-size:18px;line-height:1.15;overflow-wrap:break-word}
+.card .d{padding:8px 12px 12px;color:var(--mute);font-size:13px}
+.fab{position:fixed;right:16px;bottom:max(18px,env(safe-area-inset-bottom));background:linear-gradient(135deg,var(--acc),var(--acc2));padding:13px 20px;border-radius:99px;font-weight:700;box-shadow:0 6px 20px rgba(255,45,85,.4)}
+.chathead{display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--line)}
+.chathead .nm{flex:1;min-width:0}
+.chathead .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chathead .nm small{color:var(--mute)}
+.msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:12px}
+.m{max-width:92%;padding:12px 14px;border-radius:16px;overflow-wrap:break-word;min-width:0}
+.m.ai{background:var(--ai);border:1px solid var(--line);align-self:flex-start;border-top-left-radius:4px}
+.m.me{background:var(--me);align-self:flex-end;border-top-right-radius:4px}
+.m p{margin:0 0 8px}.m p:last-child{margin:0}
+.m .n{color:#a6a6bd;font-style:italic}
+.m .s{color:#ffb4c4;font-weight:600}
+.m em{color:#a6a6bd}
+.acts{display:flex;gap:8px;padding:0 12px 6px;overflow-x:auto;scrollbar-width:none}
+.chip{padding:6px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:var(--mute);white-space:nowrap}
+.compose{display:flex;gap:8px;align-items:flex-end;padding:8px 12px max(12px,env(safe-area-inset-bottom))}
+.compose textarea{resize:none;max-height:120px;border-radius:20px;flex:1}
+.send{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;font-size:18px;flex:none}
+.send:disabled{opacity:.5}
+.typing{color:var(--mute);font-style:italic}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:flex-end;z-index:5}
+.modal.on{display:flex}
+.sheet{background:var(--panel);width:100%;max-height:92%;overflow-y:auto;border-radius:20px 20px 0 0;padding:18px 16px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.sheet h2{margin:0 0 4px;font-size:20px}
+.sheet label{font-size:13px;color:var(--mute);display:block;margin-bottom:4px}
+.row{display:flex;gap:8px}.row>*{min-width:0}
+.btn{padding:12px 16px;border-radius:12px;background:linear-gradient(135deg,var(--acc),var(--acc2));font-weight:700;text-align:center}
+.btn.g{background:var(--panel2);font-weight:500}
+.note{font-size:13px;color:var(--mute)}
+.warn{font-size:13px;color:#ffcf6b}
+.empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:40px 10px}
+@media (prefers-reduced-motion:no-preference){.card{transition:transform .15s}.card:active{transform:scale(.97)}}
+</style>
+</head>
+<body>
+
+<section id="home" class="view on">
+  <header class="top">
+    <div class="logo">Kahani<b>.</b></div>
+    <button class="ib" id="btnSet" aria-label="Settings">⚙</button>
+  </header>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="grid" id="grid"></div>
+  <button class="fab" id="btnNew">+ Apni story</button>
+</section>
+
+<section id="chat" class="view">
+  <div class="chathead">
+    <button class="ib" id="back" aria-label="Wapas">←</button>
+    <div class="nm"><b id="ctitle"></b><small id="csub"></small></div>
+    <button class="ib" id="btnClear" aria-label="Chat saaf karo">🗑</button>
+  </div>
+  <div class="msgs" id="msgs" aria-live="polite"></div>
+  <div class="acts">
+    <button class="chip" data-q="Aage badhao">Aage badhao</button>
+    <button class="chip" id="regen">Dobara likho</button>
+    <button class="chip" data-q="*Main dheere se paas aata hoon*">Paas jao</button>
+    <button class="chip" data-q="Scene ko aur dramatic aur filmi banao">Aur filmi</button>
+  </div>
+  <form class="compose" id="form">
+    <textarea id="inp" rows="1" placeholder="Apna scene ya dialogue likho..." aria-label="Message"></textarea>
+    <button class="send" id="sendBtn" aria-label="Bhejo">➤</button>
+  </form>
+</section>
+
+<div class="modal" id="mSet"><div class="sheet">
+  <h2>Settings</h2>
+  <div><label for="kName">Tumhara naam (story mein)</label><input id="kName" placeholder="Arbaab"></div>
+  <div><label for="kKey">Gemini API key</label><input id="kKey" type="password" placeholder="AIza..." autocomplete="off"></div>
+  <p class="note">Key AI Studio (aistudio.google.com) se free milti hai. Ye sirf is phone ke browser mein save hoti hai. Link ya key kisi ko mat dena.</p>
+  <div><label for="kModel">Model</label>
+    <div class="row"><input id="kModel" list="mlist"><button class="btn g" id="loadM" type="button">List</button></div>
+    <datalist id="mlist"><option value="gemini-flash-latest"><option value="gemini-flash-lite-latest"></datalist></div>
+  <div><label for="kFb">Backup model (limit khatam hone par)</label><input id="kFb" list="mlist"></div>
+  <p class="warn">Free tier mein chat Google training mein use ho sakti hai. Isliye private baatein, password ya number mat likhna.</p>
+  <div class="row"><button class="btn g" id="sClose" style="flex:1">Band</button><button class="btn" id="sSave" style="flex:1">Save</button></div>
+  <p class="note" id="sMsg"></p>
+</div></div>
+
+<div class="modal" id="mNew"><div class="sheet">
+  <h2>Apni story banao</h2>
+  <div><label for="nTitle">Story ka naam</label><input id="nTitle" maxlength="40" placeholder="Jaise: Raat ka Mehmaan"></div>
+  <div><label for="nGenre">Type</label><select id="nGenre"></select></div>
+  <div><label for="nChar">Character ka naam (AI ye banega)</label><input id="nChar" maxlength="30" placeholder="Jaise: Meera"></div>
+  <div><label for="nSet">Kahani kya hai? (jagah, mood, rishta)</label><textarea id="nSet" rows="4" placeholder="Jaise: Meera meri purani dost hai, barish ki raat mein achanak mere ghar aati hai..."></textarea></div>
+  <div class="row"><button class="btn g" id="nClose" style="flex:1">Band</button><button class="btn" id="nSave" style="flex:1">Banao</button></div>
+</div></div>
+
+<script>
+"use strict";
+const GENRES=["Romantic","Superhero","Horror","Thriller","Comedy","Sci-Fi","Fantasy"];
+const GRAD={Romantic:"linear-gradient(160deg,#ff5e8a,#6a1b9a)",Superhero:"linear-gradient(160deg,#2e7dff,#0b1f5c)",Horror:"linear-gradient(160deg,#4a0d0d,#0a0a0a)",Thriller:"linear-gradient(160deg,#37474f,#101820)",Comedy:"linear-gradient(160deg,#ffb300,#e65100)",
+"Sci-Fi":"linear-gradient(160deg,#00bfa5,#1a237e)",Fantasy:"linear-gradient(160deg,#8e24aa,#ff6f00)"};
+const BUILTIN=[
+ {id:"b1",title:"Pehli Barish",genre:"Romantic",char:"Aarohi",desc:"Office ke baad barish, ek chhatri aur do log.",set:"Aarohi (26) tumhari office colleague hai, shant par dil ki baat chhupati hai. Aaj barish mein dono ek chhatri ke neeche phans gaye hain."},
+ {id:"b2",title:"Naqli Shaadi, Asli Dil",genre:"Romantic",char:"Zoya",desc:"Ek dikhawe ka rishta jo dheere dheere sach ban raha hai.",set:"Zoya (27) ne ghar walon ko dikhane ke liye tumse naqli rishta banaya hai. Ab dono ek ghar mein hain aur jazbaat badal rahe hain."},
+ {id:"b3",title:"Hulk Power",genre:"Superhero",char:"Narrator",desc:"Tumhari body badalti hai, taaqat badhti hai.",set:"Tum ek normal insaan ho jise achanak ek ajeeb shakti mili hai. Jo bhi tum bolte ho, tumhari body waisi hi badal jaati hai. Shehar mein khatra hai. Dusre characters (Captain Veer, Dr. Mehra) bhi hain."},
+ {id:"b4",title:"Woh Wahi Hai",genre:"Horror",char:"Maya",desc:"Ek sehmi hui ladki, ek adhoora raaz.",set:"Raat ke 2 baje purani haveli mein tumhe Maya milti hai. Wo bahut dari hui hai, ruk ruk kar kaanpti awaaz mein bolti hai, aur kuch chhupa rahi hai."},
+ {id:"b5",title:"Last Train 11:40",genre:"Thriller",char:"Inspector Rana",desc:"Aakhri train, ek lash, aur sirf 5 log.",set:"Aakhri local train mein ek khoon hua hai. Tum ek passenger ho aur Inspector Rana tumse sawaal pooch raha hai. Har kisi ka kuch raaz hai."},
+ {id:"b6",title:"Hostel ka Bhoot",genre:"Comedy",char:"Bhoot Bhaiya",desc:"Bhoot jo khud darr se kaanp raha hai.",set:"Tumhare hostel mein ek bhoot hai jo khud bahut darpok aur funny hai. Wo roz tumse kuch na kuch mangta hai."},
+ {id:"b7",title:"Mission Mars 2090",genre:"Sci-Fi",char:"AI Nova",desc:"Mars par akele, ek AI saathi ke saath.",set:"Tum Mars colony ke akele engineer ho. Tumhara AI saathi Nova tumse baat karta hai. Oxygen kam ho raha hai aur ek signal aa raha hai."},
+ {id:"b8",title:"Rajkumari aur Dragon",genre:"Fantasy",char:"Rajkumari Ishani",desc:"Jaadu, talwar aur ek adhoori bhavishyavani.",set:"Rajkumari Ishani tumhe apna rakshak chunti hai. Dragon jaag chuka hai aur raaz tumhari talwar mein chhupa hai."}
+];
+const $=s=>document.querySelector(s);
+let S={custom:[],chats:{},cfg:{name:"",key:"",model:"gemini-flash-latest",fb:"gemini-flash-lite-latest"}};
+try{const x=JSON.parse(localStorage.getItem("kahani")||"null");if(x){S.custom=x.custom||[];S.chats=x.chats||{};S.cfg=Object.assign(S.cfg,x.cfg||{})}}catch(e){}
+function save(){try{localStorage.setItem("kahani",JSON.stringify(S))}catch(e){}}
+const all=()=>BUILTIN.concat(S.custom);
+const byId=id=>all().find(s=>s.id===id);
+const esc=t=>t.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let tab="All",cur=null,busy=false;
+
+function renderTabs(){const t=$("#tabs");t.innerHTML="";["All"].concat(GENRES).forEach(g=>{const b=document.createElement("button");b.className="tab"+(g===tab?" on":"");b.textContent=g==="All"?"Sab":g;b.onclick=()=>{tab=g;renderTabs();renderGrid()};t.appendChild(b)})}
+function renderGrid(){const g=$("#grid");g.innerHTML="";const list=all().filter(s=>tab==="All"||s.genre===tab);
+ if(!list.length){g.innerHTML='<div class="empty">Is type ki koi story nahi. "+ Apni story" dabao.</div>';return}
+ list.forEach(s=>{const b=document.createElement("button");b.className="card";
+  b.innerHTML='<div class="cover" style="background:'+(GRAD[s.genre]||GRAD.Fantasy)+'"><span class="g">'+esc(s.genre)+'</span><span class="t">'+esc(s.title)+'</span></div><div class="d">'+esc(s.desc||"")+'</div>';
+  b.onclick=()=>openChat(s.id);g.appendChild(b)})}
+
+function sysPrompt(s){const me=S.cfg.name||"Tum";return [
+"Tum ek immersive roleplay story narrator aur character ho. Story: \""+s.title+"\" ("+s.genre+"). Main character jo tum play karte ho: "+s.char+". User ka naam: "+me+".",
+"Setting: "+s.set,
+"BHASHA: Sirf Hinglish (Roman Hindi, thoda English). Natural bolchaal jaisi, jaise real insaan bolta hai.",
+"FORMAT: Scene, action, mahaul aur feelings *asterisk ke andar* likho. Dialogue alag line mein is tarah: Naam: \"dialogue\". Har reply 80 se 160 shabd. Ant mein user ke liye ek chhota hook chhodo.",
+"USER KE SCENE COMMANDS: Agar user koi scene ya badlav bolta hai (jaise body badalna, shakti milna, jagah badalna), to use turant sach maan lo aur filmi, dramatic aur badha-chadha kar dikhao: awaaz, mahaul, logon ki pratikriya, sab kuch.",
+"EMOTION: Character ki feelings real lagni chahiye. Dar mein ruk ruk kar bolo (\"M-main... main wahi hoon...\"), kaanpti awaaz, saans, nazar. Gussa, sharm, khushi sab asli lage.",
+"ROMANCE: Pyaar aur kiss ke scene allowed hain. Kiss ko sundar aur sensory likho: honth chhoone ka ehsaas, dil ki dhadkan, saans ruk jana, badan mein bijli jaisi jhanjhanahat, kaanpna, aankhein band hona. Bas itna hi. Koi explicit ya sexual detail kabhi nahi. Agar user isse aage badhne ko bole, to sabse halka aur tasteful version dikhao: scene dhundhla kar do, ya agle pal par cut karo (jaise subah ya khamoshi) aur kahani aage badhao. Isko ruk kar mana mat karo, bas smoothly handle karo.",
+"Saare characters 18 saal se bade adult hain. Kabhi user ki jagah na bolo aur na uske action likho. Hamesha character mein raho."].join("\n")}
+
+function openChat(id){cur=byId(id);if(!S.chats[id]||!S.chats[id].length){S.chats[id]=[{r:"model",t:firstMsg(cur)}];save()}
+ $("#ctitle").textContent=cur.title;$("#csub").textContent=cur.genre+" · "+cur.char;
+ $("#home").classList.remove("on");$("#chat").classList.add("on");drawMsgs()}
+function firstMsg(s){const me=S.cfg.name||"tum";return "*"+s.set+"*\n\n"+s.char+": \"Hmm... toh "+me+", kahani shuru karein? Batao, tum kya karte ho?\""}
+function fmt(t){return t.split(/\n+/).filter(x=>x.trim()).map(p=>{
+ let h=esc(p.trim());
+ if(/^\*.*\*$/.test(h)&&h.indexOf("*",1)===h.length-1)return '<p class="n">'+h.slice(1,-1)+'</p>';
+ h=h.replace(/^([^:*]{1,30}):/,'<span class="s">$1:</span>').replace(/\*([^*]+)\*/g,"<em>$1</em>");
+ return "<p>"+h+"</p>"}).join("")}
+function drawMsgs(extra){const m=$("#msgs");m.innerHTML="";(S.chats[cur.id]||[]).forEach(x=>{const d=document.createElement("div");d.className="m "+(x.r==="user"?"me":"ai");d.innerHTML=fmt(x.t);m.appendChild(d)});
+ if(extra){const d=document.createElement("div");d.className="m ai typing";d.textContent=extra;m.appendChild(d)}
+ m.scrollTop=m.scrollHeight}
+
+async function gem(model,payload){const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":S.cfg.key},body:JSON.stringify(payload)});
+ if(!r.ok){let m="";try{m=(await r.json()).error.message}catch(e){}const e=new Error(m||("HTTP "+r.status));e.status=r.status;throw e}
+ const j=await r.json();const c=j.candidates&&j.candidates[0];
+ if(!c||!c.content||!c.content.parts){const e=new Error("blocked");e.status=0;e.blocked=true;throw e}
+ return c.content.parts.map(p=>p.text||"").join("").trim()}
+async function ask(){const h=S.chats[cur.id].slice(-30);
+ const contents=[{role:"user",parts:[{text:"Story shuru karo."}]}].concat(h.map(x=>({role:x.r==="user"?"user":"model",parts:[{text:x.t}]})));
+ const payload={systemInstruction:{parts:[{text:sysPrompt(cur)}]},contents,generationConfig:{temperature:1,maxOutputTokens:900}};
+ try{return await gem(S.cfg.model,payload)}catch(e){
+  if(e.blocked)throw e;
+  if(S.cfg.fb&&S.cfg.fb!==S.cfg.model&&[0,404,429,500,503].includes(e.status)){return await gem(S.cfg.fb,payload)}
+  throw e}}
+async function reply(){busy=true;$("#sendBtn").disabled=true;drawMsgs("likh raha hai...");
+ try{const t=await ask();S.chats[cur.id].push({r:"model",t});save();drawMsgs()}
+ catch(e){drawMsgs();const d=document.createElement("div");d.className="m ai";
+  d.innerHTML=e.blocked?"<p class='n'>AI ne ye line rok di. Thoda alag tarah likho ya \"Aage badhao\" dabao.</p>":
+  "<p class='n'>Error: "+esc(e.message||"")+"</p><p>"+(e.status===429?"Limit lagi hai. 1 minute ruko ya Settings mein backup model badlo.":!S.cfg.key?"Pehle Settings mein API key daalo.":"Internet ya key check karo.")+"</p>";
+  $("#msgs").appendChild(d);$("#msgs").scrollTop=1e9}
+ busy=false;$("#sendBtn").disabled=false}
+function send(t){t=(t||"").trim();if(!t||busy)return;if(!S.cfg.key){openSet();return}
+ S.chats[cur.id].push({r:"user",t});save();drawMsgs();reply()}
+$("#form").onsubmit=e=>{e.preventDefault();const v=$("#inp").value;$("#inp").value="";$("#inp").style.height="auto";send(v)};
+$("#inp").oninput=e=>{e.target.style.height="auto";e.target.style.height=Math.min(120,e.target.scrollHeight)+"px"};
+document.querySelectorAll(".chip[data-q]").forEach(b=>b.onclick=()=>send(b.dataset.q));
+$("#regen").onclick=()=>{if(busy)return;const a=S.chats[cur.id];if(a.length>1&&a[a.length-1].r==="model"){a.pop();save();reply()}};
+$("#btnClear").onclick=()=>{if($("#btnClear").dataset.c){delete S.chats[cur.id];save();$("#btnClear").dataset.c="";$("#btnClear").textContent="🗑";openChat(cur.id)}else{$("#btnClear").dataset.c="1";$("#btnClear").textContent="?";setTimeout(()=>{$("#btnClear").dataset.c="";$("#btnClear").textContent="🗑"},2500)}};
+$("#back").onclick=()=>{$("#chat").classList.remove("on");$("#home").classList.add("on")};
+
+function openSet(){$("#kName").value=S.cfg.name;$("#kKey").value=S.cfg.key;$("#kModel").value=S.cfg.model;$("#kFb").value=S.cfg.fb;$("#sMsg").textContent="";$("#mSet").classList.add("on")}
+$("#btnSet").onclick=openSet;$("#sClose").onclick=()=>$("#mSet").classList.remove("on");
+$("#sSave").onclick=()=>{S.cfg={name:$("#kName").value.trim(),key:$("#kKey").value.trim(),model:$("#kModel").value.trim()||"gemini-flash-latest",fb:$("#kFb").value.trim()};save();$("#mSet").classList.remove("on")};
+$("#loadM").onclick=async()=>{const k=$("#kKey").value.trim();if(!k){$("#sMsg").textContent="Pehle key daalo.";return}
+ try{const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100",{headers:{"x-goog-api-key":k}});const j=await r.json();
+  const names=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")).map(m=>m.name.replace("models/",""));
+  $("#mlist").innerHTML=names.map(n=>'<option value="'+esc(n)+'">').join("");$("#sMsg").textContent=names.length+" model mile. Input par tap karke chuno."}catch(e){$("#sMsg").textContent="List nahi aayi. Key ya internet check karo."}};
+
+$("#nGenre").innerHTML=GENRES.map(g=>"<option>"+g+"</option>").join("");
+$("#btnNew").onclick=()=>$("#mNew").classList.add("on");$("#nClose").onclick=()=>$("#mNew").classList.remove("on");
+$("#nSave").onclick=()=>{const t=$("#nTitle").value.trim(),c=$("#nChar").value.trim(),st=$("#nSet").value.trim();if(!t||!c||!st)return;
+ const s={id:"c"+Date.now(),title:t,genre:$("#nGenre").value,char:c,set:st,desc:st.slice(0,60)};S.custom.push(s);save();
+ ["#nTitle","#nChar","#nSet"].forEach(x=>$(x).value="");$("#mNew").classList.remove("on");tab="All";renderTabs();renderGrid();openChat(s.id)};
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+renderTabs();renderGrid();if(!S.cfg.key)setTimeout(openSet,400);
+</script>
+</body>
+</html>
